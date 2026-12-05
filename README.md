@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-### [▶ Open the interactive explorer](https://lunganlungpg.github.io/rbf-kernel-/)
+### [▶ Open the interactive explorer](https://lunganlungpg.github.io/rbf-kernel-/) · [▶ Algorithm visualiser](https://lunganlungpg.github.io/rbf-kernel-/algorithms.html)
 
 </div>
 
@@ -35,6 +35,7 @@ The RBF kernel turns *distance* into *similarity*: identical points score 1, dis
 | Part | What it gives you | Where |
 |---|---|---|
 | 🌐 **Interactive explorer** | Kernel profile, draggable similarity map, and a **live kernel classifier** in the browser that shows training vs leave-one-out accuracy | [`site/index.html`](site/index.html) · [live](https://lunganlungpg.github.io/rbf-kernel-/) |
+| 🧮 **Algorithm visualiser** | Step through **SMO** training of an RBF SVM (working pair, α weights, KKT gap, dual objective) and watch **random Fourier features** and **Nyström** converge to the exact kernel matrix. Every control retrains live | [`site/algorithms.html`](site/algorithms.html) · [live](https://lunganlungpg.github.io/rbf-kernel-/algorithms.html) |
 | 📦 **`rbfkernel` R package** | Kernel ridge (exact leave-one-out tuning), RBF SVMs, random Fourier features, Nyström, and **`rbf_workflow()`: one call that models any data frame** (classification or regression), evaluates on held-out data and exports results | [`R-package/`](R-package) |
 | 🐍 **`rbf_kernel` package** | Readable NumPy implementations: RBF kernel, γ heuristics, kernel ridge, Random Fourier Features, Nyström, leak-free SVM tuning | [`rbf_kernel/`](rbf_kernel) |
 | 🧪 **Examples** | Five runnable scripts, from "what is K?" to tuned real-data models | [`examples/`](examples) |
@@ -52,7 +53,7 @@ rbf-kernel-/
 │   └── plotting.py      #   plot_decision_boundary (optional, needs matplotlib)
 ├── examples/            # 01–05 runnable scripts
 ├── tests/               # pytest suite
-├── site/                # static website deployed to GitHub Pages
+├── site/                # static website deployed to GitHub Pages (index, algorithms, case studies)
 └── docs/                # images and case-study summary
 ```
 

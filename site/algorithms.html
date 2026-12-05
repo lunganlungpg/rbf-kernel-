@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithm Visualiser · RBF Kernel Explorer</title>
+<meta name="description" content="Watch kernel algorithms run step by step: SMO training of an RBF support vector machine, and random Fourier features and Nyström approximations of the kernel matrix. Every control updates the view live.">
+<meta property="og:title" content="Algorithm Visualiser · RBF Kernel Explorer">
+<meta property="og:description" content="Step through SMO for RBF SVMs and watch random Fourier features and Nyström converge to the exact kernel.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%230e7490'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f8fb; --surface:#ffffff; --surface-2:#f0f3f8; --border:#dde3ec;
+  --text:#121826; --muted:#5b6578; --accent:#0e7490; --accent-soft:#cff4fc;
+  --a:#d9480f; --b:#1c64d1; --good:#2b8a3e; --warn:#b35c00;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0f17; --surface:#121826; --surface-2:#18202f; --border:#263045;
+    --text:#e6e9f0; --muted:#97a1b5; --accent:#22d3ee; --accent-soft:#083344;
+    --a:#ff8a4c; --b:#5c9dff; --good:#51cf66; --warn:#ffa94d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0f17; --surface:#121826; --surface-2:#18202f; --border:#263045;
+  --text:#e6e9f0; --muted:#97a1b5; --accent:#22d3ee; --accent-soft:#083344;
+  --a:#ff8a4c; --b:#5c9dff; --good:#51cf66; --warn:#ffa94d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+:not(pre)>code{background:var(--surface-2);border:1px solid var(--border);padding:.05em .35em;border-radius:5px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+@media (max-width:480px){.wrap{padding:0 14px}}
+nav.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--text);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,var(--accent) 30%,transparent 72%);box-shadow:0 0 0 4px var(--accent-soft)}
+nav.top .links{display:flex;gap:18px;margin-left:auto;align-items:center;overflow-x:auto;scrollbar-width:none}
+nav.top .links a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap}
+nav.top .links a:hover,nav.top .links a[aria-current]{color:var(--text)}
+#theme{display:grid;place-items:center;background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none}
+@media (max-width:760px){nav.top .links a.opt{display:none}}
+header.hero{padding:56px 0 28px}
+.eyebrow{color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.3em 0 .4em;letter-spacing:-.02em}
+.lede{font-size:1.1rem;color:var(--muted);max-width:760px;margin:0}
+section{padding:40px 0;border-top:1px solid var(--border)}
+h2{font-size:clamp(1.4rem,3vw,1.85rem);margin:0 0 .3em;letter-spacing:-.01em}
+h2 .n{color:var(--accent);font-family:"JetBrains Mono",monospace;font-size:.8em;margin-right:.4em}
+h3{font-size:1.05rem;margin:0 0 .4em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:780px}
+.eq{font:600 1rem/1.7 "JetBrains Mono",monospace;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;overflow-x:auto;white-space:nowrap;margin:0 0 18px}
+.panel{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.panel{grid-template-columns:1fr}}
+.stage{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;box-shadow:var(--shadow);position:relative}
+.stage canvas{display:block;width:100%;border-radius:8px;touch-action:manipulation}
+.stage .cap{font-size:.8rem;color:var(--muted);margin:6px 4px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.controls{display:flex;flex-direction:column;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-weight:600;font-size:.9rem;margin-bottom:5px}
+.ctrl label output{font-family:"JetBrains Mono",monospace;color:var(--accent)}
+.ctrl small{color:var(--muted);display:flex;justify-content:space-between;font-size:.76rem}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{flex:1 1 auto;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font:500 .88rem Inter,sans-serif}
+.seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+:root[data-theme="dark"] .btn.primary{color:#04131a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#04131a}}
+.row{display:flex;gap:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 11px}
+.stat b{display:block;font:700 1.15rem "JetBrains Mono",monospace}
+.stat span{font-size:.75rem;color:var(--muted)}
+.note{background:var(--accent-soft);border-radius:10px;padding:11px 13px;font-size:.9rem}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+.heat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:620px){.heat{grid-template-columns:1fr 1fr}.heat>div:last-child{grid-column:1/-1}}
+.heat h4{margin:0 0 6px;font-size:.85rem;color:var(--muted);font-weight:600}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.card p{margin:.2em 0 0;color:var(--muted);font-size:.93rem}
+.status{font-weight:600}
+.status.good{color:var(--good)} .status.warn{color:var(--warn)}
+footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--border)}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span>RBF Kernel Explorer</a>
+    <div class="links">
+      <a href="index.html">Explorer</a>
+      <a href="algorithms.html" aria-current="page">Algorithms</a>
+      <a class="opt" href="case-studies.html">Case studies</a>
+      <a href="https://github.com/lunganlungpg/rbf-kernel-">GitHub</a>
+    </div>
+    <button id="theme" title="Toggle light/dark theme" aria-label="Toggle theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Algorithm visualiser</div>
+    <h1>Watch kernel algorithms run</h1>
+    <p class="lede">Every control on this page is live. Change γ, C, the data or the number of features and the algorithm restarts from scratch, so you see how each setting changes what the solver does and where it ends up.</p>
+  </div>
+</header>
+
+<main>
+<section id="smo">
+  <div class="wrap">
+    <h2><span class="n">01</span>SMO: training an RBF SVM, one pair at a time</h2>
+    <p class="sub">The SVM dual has one weight α<sub>i</sub> per training point. Sequential Minimal Optimisation (the solver inside LIBSVM and scikit-learn's <code>SVC</code>) picks the pair of points that most violates the optimality (KKT) conditions, solves for those two weights exactly, and repeats until the violation drops below a tolerance.</p>
+    <div class="eq">max<sub>α</sub> Σα<sub>i</sub> − ½ ΣΣ α<sub>i</sub>α<sub>j</sub>y<sub>i</sub>y<sub>j</sub>K(x<sub>i</sub>,x<sub>j</sub>) &nbsp; s.t. 0 ≤ α<sub>i</sub> ≤ C, Σα<sub>i</sub>y<sub>i</sub> = 0 &nbsp;&nbsp;⟶&nbsp;&nbsp; f(x) = Σ α<sub>i</sub>y<sub>i</sub>K(x<sub>i</sub>,x) − ρ</div>
+    <div class="panel">
+      <div>
+        <div class="stage">
+          <canvas id="smoMap" data-h="420" data-ratio="0.95" aria-label="Decision function of the SVM during SMO training"></canvas>
+          <div class="cap"><span class="legend"><span><span class="sw" style="background:var(--a)"></span>class −1</span><span><span class="sw" style="background:var(--b)"></span>class +1</span><span>ring size ∝ α<sub>i</sub> · solid line f = 0 · dashed f = ±1</span></span><span id="smoTapHint">Tap the plot to add points</span></div>
+        </div>
+        <div class="stage" style="margin-top:14px">
+          <canvas id="smoTrace" data-h="150" aria-label="Convergence trace: KKT gap and dual objective per iteration"></canvas>
+          <div class="cap"><span class="legend"><span><span class="sw" style="background:var(--accent)"></span>KKT gap (log scale)</span><span><span class="sw" style="background:var(--good)"></span>dual objective</span><span>dotted line: tolerance 10⁻³</span></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl"><label>Dataset</label>
+          <div class="seg" id="dsSeg">
+            <button data-v="moons" aria-pressed="true">Moons</button><button data-v="circles">Circles</button><button data-v="xor">XOR</button><button data-v="blobs">Blobs</button><button data-v="spiral">Spiral</button>
+          </div></div>
+        <div class="ctrl"><label for="nPts">Points <output id="nPtsO"></output></label><input id="nPts" type="range" min="20" max="200" step="10" value="80"></div>
+        <div class="ctrl"><label for="noise">Noise <output id="noiseO"></output></label><input id="noise" type="range" min="0" max="0.5" step="0.02" value="0.18"></div>
+        <div class="ctrl"><label for="gam">γ (kernel width) <output id="gamO"></output></label><input id="gam" type="range" min="-2" max="2" step="0.05" value="0.3"><small><span>0.01 smooth</span><span>100 wiggly</span></small></div>
+        <div class="ctrl"><label for="cC">C (penalty) <output id="cO"></output></label><input id="cC" type="range" min="-2" max="3" step="0.05" value="0"><small><span>0.01 soft margin</span><span>1000 hard margin</span></small></div>
+        <div class="ctrl"><label for="spd">Speed <output id="spdO"></output></label><input id="spd" type="range" min="0" max="6" step="1" value="2"></div>
+        <div class="row"><button class="btn primary" id="play">Pause</button><button class="btn" id="step">Step</button><button class="btn" id="finish">Finish</button><button class="btn" id="reseed">New data</button></div>
+        <div class="ctrl"><label>Tap adds</label><div class="seg" id="tapSeg"><button data-v="-1">class −1</button><button data-v="1">class +1</button><button data-v="0" aria-pressed="true">nothing</button></div></div>
+        <div class="stats">
+          <div class="stat"><b id="sIter">0</b><span>SMO iterations</span></div>
+          <div class="stat"><b id="sGap">–</b><span>KKT gap m − M</span></div>
+          <div class="stat"><b id="sSV">0</b><span>support vectors (at C)</span></div>
+          <div class="stat"><b id="sAcc">–</b><span>training accuracy</span></div>
+        </div>
+        <div class="note" id="smoNote">Starting…</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="approx">
+  <div class="wrap">
+    <h2><span class="n">02</span>Approximating the kernel matrix</h2>
+    <p class="sub">An exact kernel method stores the n × n matrix K, which stops scaling around n ≈ 50 000. Two standard fixes build a low-dimensional feature map z(x) with z(x)·z(x′) ≈ K(x, x′). The data here are the points from section 01, sorted by class, so the block structure of K is visible.</p>
+    <div class="grid" style="margin-bottom:18px">
+      <div class="card"><h3>Random Fourier features</h3><p>Draw ω ~ N(0, 2γI) and b ~ U(0, 2π); set z(x) = √(2/D)·cos(ωᵀx + b). By Bochner's theorem the estimate is unbiased, and its error shrinks like 1/√D.</p></div>
+      <div class="card"><h3>Nyström</h3><p>Pick m landmark points; K ≈ K<sub>nm</sub> K<sub>mm</sub><sup>+</sup> K<sub>mn</sub>. It adapts to the data, so it usually needs far fewer columns than RFF needs features.</p></div>
+    </div>
+    <div class="panel">
+      <div class="stage">
+        <div class="heat">
+          <div><h4>Exact K</h4><canvas id="hExact" data-h="0" aria-label="Exact kernel matrix"></canvas></div>
+          <div><h4 id="hApproxT">Approximation</h4><canvas id="hApprox" data-h="0" aria-label="Approximated kernel matrix"></canvas></div>
+          <div><h4>|K − K̃| (×5)</h4><canvas id="hErr" data-h="0" aria-label="Absolute approximation error"></canvas></div>
+        </div>
+        <canvas id="errCurve" data-h="190" style="margin-top:12px" aria-label="Relative error against number of features"></canvas>
+        <div class="cap"><span>Relative Frobenius error ‖K − K̃‖<sub>F</sub> / ‖K‖<sub>F</sub>, mean of 5 draws; ● is the current setting</span></div>
+      </div>
+      <div class="controls">
+        <div class="ctrl"><label>Method</label><div class="seg" id="mSeg"><button data-v="rff" aria-pressed="true">Random Fourier</button><button data-v="nys">Nyström</button></div></div>
+        <div class="ctrl"><label for="dD"><span id="dLab">Features D</span> <output id="dO"></output></label><input id="dD" type="range" min="0" max="9" step="1" value="4"></div>
+        <div class="ctrl"><label for="gam2">γ <output id="gam2O"></output></label><input id="gam2" type="range" min="-2" max="2" step="0.05" value="0.3"><small><span>linked to section 01</span><span></span></small></div>
+        <div class="row"><button class="btn" id="redraw">New random draw</button></div>
+        <div class="stats">
+          <div class="stat"><b id="aErr">–</b><span>relative error</span></div>
+          <div class="stat"><b id="aMax">–</b><span>max |K − K̃|</span></div>
+        </div>
+        <div class="note" id="apNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2><span class="n">03</span>What one SMO step does</h2>
+    <div class="grid">
+      <div class="card"><h3>1 · Pick the worst pair</h3><p>With gradient G = Qα − 1, choose i = argmax over I<sub>up</sub> of −y<sub>i</sub>G<sub>i</sub> and j = argmin over I<sub>low</sub> of −y<sub>j</sub>G<sub>j</sub>. Their difference m − M is the KKT gap.</p></div>
+      <div class="card"><h3>2 · Solve two variables exactly</h3><p>With every other α fixed, the constraint Σα<sub>i</sub>y<sub>i</sub> = 0 leaves one free direction. The best step along it is a 1-D quadratic, clipped to the box [0, C].</p></div>
+      <div class="card"><h3>3 · Update the gradient</h3><p>Only columns i and j of K are needed: G<sub>k</sub> += Q<sub>ki</sub>Δα<sub>i</sub> + Q<sub>kj</sub>Δα<sub>j</sub>. This is why SMO scales to big data with a kernel cache.</p></div>
+      <div class="card"><h3>4 · Stop at tolerance</h3><p>Training ends when m − M &lt; 10⁻³, the same default as scikit-learn's <code>tol</code>. ρ is then the mean of y<sub>i</sub>G<sub>i</sub> over free support vectors.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>RBF Kernel Explorer · MIT licence</span><span><a href="index.html">Explorer</a> · <a href="https://github.com/lunganlungpg/rbf-kernel-">Source on GitHub</a></span></div></footer>
+
+<script>
+// ==ALGO START==
+const Algo = (() => {
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function makeData(kind, n, noise, seed) {
+    const r = rng(seed), X = [], y = [];
+    for (let k = 0; k < n; k++) {
+      const c = k % 2 === 0 ? 1 : -1; let px, py;
+      if (kind === 'moons') { const t = Math.PI * r(); if (c === 1) { px = Math.cos(t) - 0.5; py = Math.sin(t) - 0.25; } else { px = 0.5 - Math.cos(t); py = 0.25 - Math.sin(t); } }
+      else if (kind === 'circles') { const t = 2 * Math.PI * r(), rad = c === 1 ? 0.55 : 1.25; px = rad * Math.cos(t); py = rad * Math.sin(t); }
+      else if (kind === 'xor') { const sx = r() < 0.5 ? -1 : 1, sy = c === 1 ? sx : -sx; px = sx * (0.25 + 0.8 * r()); py = sy * (0.25 + 0.8 * r()); }
+      else if (kind === 'blobs') { px = c * 0.7 + 0.45 * gauss(r); py = c * 0.35 + 0.45 * gauss(r); }
+      else { const t = 0.25 + 2.6 * r(), rad = 0.45 * t, ph = c === 1 ? 0 : Math.PI; px = rad * Math.cos(t * 1.9 + ph); py = rad * Math.sin(t * 1.9 + ph); }
+      X.push([px + noise * gauss(r), py + noise * gauss(r)]); y.push(c);
+    }
+    return { X, y };
+  }
+
+  const rbf = (a, b, g) => { const dx = a[0] - b[0], dy = a[1] - b[1]; return Math.exp(-g * (dx * dx + dy * dy)); };
+
+  // SMO with maximal-violating-pair working-set selection (Keerthi et al. 2001; LIBSVM update rules).
+  function smoInit(X, y, gamma, C, tol = 1e-3) {
+    const n = X.length, K = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { const v = rbf(X[i], X[j], gamma); K[i * n + j] = v; K[j * n + i] = v; }
+    const G = new Float64Array(n).fill(-1);
+    return { X, y, n, K, gamma, C, tol, alpha: new Float64Array(n), G, iter: 0, gap: Infinity, done: n < 2, pair: null, trace: [] };
+  }
+  function selectPair(s) {
+    const { y, alpha, G, C, n } = s; let i = -1, j = -1, m = -Infinity, M = Infinity;
+    for (let t = 0; t < n; t++) {
+      const v = -y[t] * G[t];
+      const up = (y[t] === 1 && alpha[t] < C) || (y[t] === -1 && alpha[t] > 0);
+      const low = (y[t] === -1 && alpha[t] < C) || (y[t] === 1 && alpha[t] > 0);
+      if (up && v > m) { m = v; i = t; }
+      if (low && v < M) { M = v; j = t; }
+    }
+    return { i, j, gap: m - M };
+  }
+  function smoStep(s) {
+    if (s.done) return false;
+    const { i, j, gap } = selectPair(s);
+    s.gap = gap;
+    if (i < 0 || j < 0 || gap < s.tol) { s.done = true; s.pair = null; return false; }
+    const { y, alpha, G, K, C, n } = s, TAU = 1e-12;
+    const ai = alpha[i], aj = alpha[j], Qij = y[i] * y[j] * K[i * n + j], Qii = K[i * n + i], Qjj = K[j * n + j];
+    if (y[i] !== y[j]) {
+      let quad = Qii + Qjj + 2 * Qij; if (quad <= 0) quad = TAU;
+      const delta = (-G[i] - G[j]) / quad, diff = alpha[i] - alpha[j];
+      alpha[i] += delta; alpha[j] += delta;
+      if (diff > 0) { if (alpha[j] < 0) { alpha[j] = 0; alpha[i] = diff; } } else { if (alpha[i] < 0) { alpha[i] = 0; alpha[j] = -diff; } }
+      if (diff > 0) { if (alpha[i] > C) { alpha[i] = C; alpha[j] = C - diff; } } else { if (alpha[j] > C) { alpha[j] = C; alpha[i] = C + diff; } }
+    } else {
+      let quad = Qii + Qjj - 2 * Qij; if (quad <= 0) quad = TAU;
+      const delta = (G[i] - G[j]) / quad, sum = alpha[i] + alpha[j];
+      alpha[i] -= delta; alpha[j] += delta;
+      if (sum > C) { if (alpha[i] > C) { alpha[i] = C; alpha[j] = sum - C; } } else { if (alpha[j] < 0) { alpha[j] = 0; alpha[i] = sum; } }
+      if (sum > C) { if (alpha[j] > C) { alpha[j] = C; alpha[i] = sum - C; } } else { if (alpha[i] < 0) { alpha[i] = 0; alpha[j] = sum; } }
+    }
+    const di = alpha[i] - ai, dj = alpha[j] - aj;
+    for (let k = 0; k < n; k++) G[k] += y[k] * (y[i] * K[k * n + i] * di + y[j] * K[k * n + j] * dj);
+    s.iter++; s.pair = [i, j];
+    s.trace.push([Math.max(gap, 1e-9), dualObjective(s)]);
+    return true;
+  }
+  function dualObjective(s) { let f = 0; for (let t = 0; t < s.n; t++) f += s.alpha[t] * (s.G[t] - 1); return -0.5 * f; }
+  function rho(s) {
+    const { y, alpha, G, C, n } = s; let sum = 0, nf = 0, ub = Infinity, lb = -Infinity;
+    for (let t = 0; t < n; t++) {
+      const yG = y[t] * G[t];
+      if (alpha[t] > 1e-12 && alpha[t] < C - 1e-12) { sum += yG; nf++; }
+      else if ((alpha[t] >= C - 1e-12 && y[t] === -1) || (alpha[t] <= 1e-12 && y[t] === 1)) ub = Math.min(ub, yG);
+      else lb = Math.max(lb, yG);
+    }
+    if (nf > 0) return sum / nf;
+    if (!isFinite(ub) || !isFinite(lb)) return isFinite(ub) ? ub : (isFinite(lb) ? lb : 0);
+    return (ub + lb) / 2;
+  }
+  function decisionFn(s) {
+    const r = rho(s), sv = [];
+    for (let t = 0; t < s.n; t++) if (s.alpha[t] > 1e-12) sv.push([s.X[t][0], s.X[t][1], s.alpha[t] * s.y[t]]);
+    const g = s.gamma;
+    return (px, py) => { let f = -r; for (let k = 0; k < sv.length; k++) { const dx = px - sv[k][0], dy = py - sv[k][1]; f += sv[k][2] * Math.exp(-g * (dx * dx + dy * dy)); } return f; };
+  }
+
+  // Kernel approximations
+  function gram(X, g) { const n = X.length, K = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { const v = rbf(X[i], X[j], g); K[i * n + j] = v; K[j * n + i] = v; } return K; }
+  function rffGram(X, g, D, seed) {
+    const r = rng(seed), n = X.length, W = [], B = [], s = Math.sqrt(2 * g);
+    for (let d = 0; d < D; d++) { W.push([s * gauss(r), s * gauss(r)]); B.push(2 * Math.PI * r()); }
+    const Z = X.map(x => W.map((w, d) => Math.sqrt(2 / D) * Math.cos(w[0] * x[0] + w[1] * x[1] + B[d])));
+    const A = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { let v = 0; for (let d = 0; d < D; d++) v += Z[i][d] * Z[j][d]; A[i * n + j] = v; A[j * n + i] = v; }
+    return A;
+  }
+  function jacobiEig(Ain, m) {
+    const A = Float64Array.from(Ain), V = new Float64Array(m * m); for (let i = 0; i < m; i++) V[i * m + i] = 1;
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0; for (let p = 0; p < m; p++) for (let q = p + 1; q < m; q++) off += A[p * m + q] ** 2;
+      if (off < 1e-22) break;
+      for (let p = 0; p < m; p++) for (let q = p + 1; q < m; q++) {
+        const apq = A[p * m + q]; if (Math.abs(apq) < 1e-300) continue;
+        const th = (A[q * m + q] - A[p * m + p]) / (2 * apq), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+        for (let k = 0; k < m; k++) { const akp = A[k * m + p], akq = A[k * m + q]; A[k * m + p] = c * akp - sn * akq; A[k * m + q] = sn * akp + c * akq; }
+        for (let k = 0; k < m; k++) { const apk = A[p * m + k], aqk = A[q * m + k]; A[p * m + k] = c * apk - sn * aqk; A[q * m + k] = sn * apk + c * aqk; }
+        for (let k = 0; k < m; k++) { const vkp = V[k * m + p], vkq = V[k * m + q]; V[k * m + p] = c * vkp - sn * vkq; V[k * m + q] = sn * vkp + c * vkq; }
+      }
+    }
+    return { vals: Array.from({ length: m }, (_, i) => A[i * m + i]), V };
+  }
+  function nystromGram(X, g, m, seed) {
+    const r = rng(seed), n = X.length, idx = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [idx[i], idx[k]] = [idx[k], idx[i]]; }
+    const L = idx.slice(0, Math.min(m, n)); m = L.length;
+    const Kmm = new Float64Array(m * m); for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) Kmm[a * m + b] = rbf(X[L[a]], X[L[b]], g);
+    const { vals, V } = jacobiEig(Kmm, m), lmax = Math.max(...vals), cut = 1e-10 * Math.max(lmax, 1e-300);
+    // Feature map Z = K_nm U Λ^{-1/2}
+    const Z = X.map(x => { const kx = L.map(l => rbf(x, X[l], g)), z = []; for (let c = 0; c < m; c++) { if (vals[c] <= cut) continue; let v = 0; for (let a = 0; a < m; a++) v += kx[a] * V[a * m + c]; z.push(v / Math.sqrt(vals[c])); } return z; });
+    const A = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { let v = 0; for (let d = 0; d < Z[i].length; d++) v += Z[i][d] * Z[j][d]; A[i * n + j] = v; A[j * n + i] = v; }
+    return A;
+  }
+  function relErr(K, A) { let num = 0, den = 0, mx = 0; for (let k = 0; k < K.length; k++) { const d = K[k] - A[k]; num += d * d; den += K[k] * K[k]; mx = Math.max(mx, Math.abs(d)); } return { rel: Math.sqrt(num / den), max: mx }; }
+
+  return { rng, makeData, rbf, smoInit, smoStep, selectPair, dualObjective, rho, decisionFn, gram, rffGram, nystromGram, jacobiEig, relErr };
+})();
+// ==ALGO END==
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+  // Canvas sizing that keeps the CSS height fixed on high-DPI screens.
+  function fit(cv, square) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || cv.parentElement.clientWidth;
+    const h = square ? w : Math.min(+cv.dataset.h, cv.dataset.ratio ? w * +cv.dataset.ratio : Infinity);
+    cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+
+  // Theme toggle (shared key with the main explorer page)
+  const root = document.documentElement;
+  try { const t = localStorage.getItem('rbf-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+  $('theme').onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('rbf-theme', root.dataset.theme); } catch (e) {}
+    drawSMO(); drawTrace(); drawApprox();
+  };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { drawSMO(); drawTrace(); drawApprox(); });
+
+  function segment(id, onChange) {
+    const el = $(id);
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onChange(b.dataset.v); });
+    return () => el.querySelector('[aria-pressed=true]').dataset.v;
+  }
+
+  // ---------- Section 01: SMO ----------
+  const st = { ds: 'moons', seed: 7, extra: [], playing: true, tap: 0, data: null, s: null };
+  const gamma = () => 10 ** +$('gam').value, Cval = () => 10 ** +$('cC').value;
+  const speeds = [1, 2, 4, 8, 16, 40, 120];
+  const fmt = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toPrecision(2);
+  const dom = { x0: -2.3, x1: 2.3 };
+
+  function rebuildData() {
+    const d = Algo.makeData(st.ds, +$('nPts').value, +$('noise').value, st.seed);
+    st.extra.forEach(p => { d.X.push([p[0], p[1]]); d.y.push(p[2]); });
+    st.data = d;
+  }
+  function restart() {
+    $('nPtsO').textContent = $('nPts').value; $('noiseO').textContent = (+$('noise').value).toFixed(2);
+    $('gamO').textContent = fmt(gamma()); $('cO').textContent = fmt(Cval()); $('spdO').textContent = speeds[+$('spd').value] + '/frame';
+    $('gam2').value = $('gam').value; $('gam2O').textContent = fmt(gamma());
+    st.s = Algo.smoInit(st.data.X, st.data.y, gamma(), Cval());
+    drawSMO(); drawTrace(); updateStats(); scheduleApprox();
+  }
+  function fullRestart() { rebuildData(); restart(); }
+
+  let mapGeom = null;
+  function drawSMO() {
+    const cv = $('smoMap'), { ctx, w, h } = fit(cv), s = st.s; if (!s) return;
+    const sx = w / (dom.x1 - dom.x0), y0 = -(h / sx) / 2;
+    mapGeom = { sx, y0, w, h };
+    const toS = (x, y) => [(x - dom.x0) * sx, h - (y - y0) * sx];
+    const ca = hexRgb(css('--a')), cb = hexRgb(css('--b')), bg = hexRgb(css('--surface'));
+    const f = Algo.decisionFn(s), res = 4, gw = Math.ceil(w / res) + 1, gh = Math.ceil(h / res) + 1, F = new Float64Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) F[gy * gw + gx] = f(dom.x0 + gx * res / sx, y0 + (h - gy * res) / sx);
+    const img = ctx.createImageData(gw, gh);
+    for (let k = 0; k < gw * gh; k++) { const v = Math.tanh(F[k]), c = v > 0 ? cb : ca, a = 0.08 + 0.42 * Math.abs(v); img.data[4 * k] = bg[0] + (c[0] - bg[0]) * a; img.data[4 * k + 1] = bg[1] + (c[1] - bg[1]) * a; img.data[4 * k + 2] = bg[2] + (c[2] - bg[2]) * a; img.data[4 * k + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = gw; off.height = gh; off.getContext('2d').putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, gw * res, gh * res);
+    const txt = css('--text');
+    contour(ctx, F, gw, gh, res, 0, txt, [], 2);
+    contour(ctx, F, gw, gh, res, 1, txt, [5, 4], 1.2);
+    contour(ctx, F, gw, gh, res, -1, txt, [5, 4], 1.2);
+    // working pair
+    if (s.pair) { const [i, j] = s.pair, a = toS(...s.X[i]), b = toS(...s.X[j]); ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    const amax = Math.max(1e-12, ...s.alpha);
+    for (let t = 0; t < s.n; t++) {
+      const [px, py] = toS(...s.X[t]), col = s.y[t] === 1 ? css('--b') : css('--a');
+      if (s.alpha[t] > 1e-9) { const r = 6 + 9 * Math.sqrt(s.alpha[t] / amax); ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = s.alpha[t] >= s.C - 1e-9 ? 2.5 : 1.4; ctx.setLineDash(s.alpha[t] >= s.C - 1e-9 ? [3, 2] : []); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.beginPath(); ctx.arc(px, py, 4.2, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css('--surface'); ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    if (s.pair) { ctx.font = '600 12px Inter,sans-serif'; ctx.fillStyle = css('--accent'); const [i, j] = s.pair; [[i, 'i'], [j, 'j']].forEach(([k, l]) => { const [px, py] = toS(...s.X[k]); ctx.fillText(l, px + 8, py - 8); }); }
+  }
+  // Marching squares with linear interpolation on the grid F.
+  function contour(ctx, F, gw, gh, res, lev, col, dash, lw) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.globalAlpha = 0.85; ctx.beginPath();
+    const lerp = (a, b) => (lev - a) / (b - a);
+    for (let y = 0; y < gh - 1; y++) for (let x = 0; x < gw - 1; x++) {
+      const a = F[y * gw + x], b = F[y * gw + x + 1], c = F[(y + 1) * gw + x + 1], d = F[(y + 1) * gw + x];
+      const idx = (a > lev ? 8 : 0) | (b > lev ? 4 : 0) | (c > lev ? 2 : 0) | (d > lev ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const T = [(x + lerp(a, b)) * res, y * res], R = [(x + 1) * res, (y + lerp(b, c)) * res], B = [(x + lerp(d, c)) * res, (y + 1) * res], L = [x * res, (y + lerp(a, d)) * res];
+      const seg = (p, q) => { ctx.moveTo(...p); ctx.lineTo(...q); };
+      switch (idx) { case 1: case 14: seg(L, B); break; case 2: case 13: seg(B, R); break; case 3: case 12: seg(L, R); break; case 4: case 11: seg(T, R); break; case 6: case 9: seg(T, B); break; case 7: case 8: seg(L, T); break; case 5: seg(L, T); seg(B, R); break; case 10: seg(T, R); seg(L, B); break; }
+    }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  function drawTrace() {
+    const cv = $('smoTrace'), { ctx, w, h } = fit(cv), tr = st.s ? st.s.trace : [];
+    const padL = 8, padR = 8, padT = 10, padB = 18, W = w - padL - padR, H = h - padT - padB;
+    ctx.strokeStyle = css('--border'); ctx.lineWidth = 1; ctx.strokeRect(padL, padT, W, H);
+    ctx.fillStyle = css('--muted'); ctx.font = '11px Inter,sans-serif';
+    if (tr.length < 2) { ctx.fillText('waiting for iterations…', padL + 8, padT + 18); return; }
+    const N = tr.length, lg = tr.map(t => Math.log10(t[0])), lo = Math.min(-3.5, ...lg), hi = Math.max(1, ...lg);
+    const ob = tr.map(t => t[1]), omin = Math.min(...ob), omax = Math.max(...ob) + 1e-12;
+    const X = k => padL + W * k / (N - 1);
+    const yTol = padT + H * (hi + 3) / (hi - lo);
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = css('--muted'); ctx.beginPath(); ctx.moveTo(padL, yTol); ctx.lineTo(padL + W, yTol); ctx.stroke(); ctx.setLineDash([]);
+    const line = (vals, toY, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath(); const step = Math.max(1, Math.floor(N / W)); for (let k = 0; k < N; k += step) { const yy = toY(vals[k]); k ? ctx.lineTo(X(k), yy) : ctx.moveTo(X(k), yy); } ctx.lineTo(X(N - 1), toY(vals[N - 1])); ctx.stroke(); };
+    line(lg, v => padT + H * (hi - v) / (hi - lo), css('--accent'));
+    line(ob, v => padT + H * (1 - (v - omin) / (omax - omin)), css('--good'));
+    ctx.fillStyle = css('--muted'); ctx.fillText('iteration ' + N, padL + W - 90, h - 4); ctx.fillText('0', padL, h - 4);
+  }
+  function updateStats() {
+    const s = st.s; let sv = 0, bnd = 0;
+    for (let t = 0; t < s.n; t++) { if (s.alpha[t] > 1e-9) sv++; if (s.alpha[t] >= s.C - 1e-9) bnd++; }
+    const f = Algo.decisionFn(s); let ok = 0; for (let t = 0; t < s.n; t++) if (Math.sign(f(...s.X[t]) || 1) === s.y[t]) ok++;
+    const gap = s.iter === 0 ? Algo.selectPair(s).gap : s.gap;
+    $('sIter').textContent = s.iter; $('sGap').textContent = isFinite(gap) ? gap.toExponential(1) : '–';
+    $('sSV').textContent = `${sv} (${bnd})`; $('sAcc').textContent = (100 * ok / s.n).toFixed(1) + '%';
+    const note = $('smoNote');
+    if (s.done) note.innerHTML = `<span class="status good">Converged</span> after ${s.iter} iterations: the KKT gap is below 10⁻³. ${sv} of ${s.n} points are support vectors; ${bnd} sit at the bound α = C (inside the margin or misclassified).`;
+    else if (s.pair) note.innerHTML = `Iteration ${s.iter}: optimising the pair <b>i</b>, <b>j</b> joined by the line. Gap ${gap.toExponential(2)} must fall below 10⁻³.`;
+    else note.textContent = 'All α start at 0, so f(x) = 0 everywhere. Press Play or Step.';
+    $('play').textContent = s.done ? 'Done' : st.playing ? 'Pause' : 'Play';
+  }
+
+  function tick() {
+    if (st.playing && st.s && !st.s.done) {
+      const k = speeds[+$('spd').value]; for (let q = 0; q < k; q++) if (!Algo.smoStep(st.s)) break;
+      drawSMO(); drawTrace(); updateStats();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  segment('dsSeg', v => { st.ds = v; st.extra = []; fullRestart(); });
+  segment('tapSeg', v => { st.tap = +v; });
+  ['nPts', 'noise'].forEach(id => $(id).addEventListener('input', fullRestart));
+  ['gam', 'cC'].forEach(id => $(id).addEventListener('input', restart));
+  $('spd').addEventListener('input', () => { $('spdO').textContent = speeds[+$('spd').value] + '/frame'; });
+  $('play').onclick = () => { if (st.s.done) return; st.playing = !st.playing; updateStats(); };
+  $('step').onclick = () => { st.playing = false; Algo.smoStep(st.s); drawSMO(); drawTrace(); updateStats(); };
+  $('finish').onclick = () => { let k = 0; while (Algo.smoStep(st.s) && k++ < 200000); drawSMO(); drawTrace(); updateStats(); };
+  $('reseed').onclick = () => { st.seed = (st.seed * 1103515245 + 12345) % 2147483647; st.extra = []; fullRestart(); };
+  $('smoMap').addEventListener('click', e => {
+    if (!st.tap || !mapGeom) return;
+    const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    st.extra.push([dom.x0 + px / mapGeom.sx, mapGeom.y0 + (mapGeom.h - py) / mapGeom.sx, st.tap]); st.playing = true; fullRestart();
+  });
+
+  // ---------- Section 02: kernel approximation ----------
+  let apMethod = 'rff', apSeed = 11, apTimer = null;
+  const dVal = () => 2 ** +$('dD').value;
+  segment('mSeg', v => { apMethod = v; drawApprox(); });
+  $('dD').addEventListener('input', drawApprox);
+  $('gam2').addEventListener('input', () => { $('gam').value = $('gam2').value; restart(); });
+  $('redraw').onclick = () => { apSeed++; drawApprox(); };
+  function scheduleApprox() { clearTimeout(apTimer); apTimer = setTimeout(drawApprox, 60); }
+
+  function heat(cv, M, n, scale, palette) {
+    const { ctx, w } = fit(cv, true), img = ctx.createImageData(n, n), acc = hexRgb(css(palette)), bg = hexRgb(css('--surface'));
+    for (let k = 0; k < n * n; k++) { const v = Math.max(0, Math.min(1, M[k] * scale)); for (let c = 0; c < 3; c++) img.data[4 * k + c] = bg[c] + (acc[c] - bg[c]) * v; img.data[4 * k + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = n; off.height = n; off.getContext('2d').putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, w);
+    ctx.strokeStyle = css('--border'); ctx.strokeRect(0.5, 0.5, w - 1, w - 1);
+  }
+  function drawApprox() {
+    if (!st.data) return;
+    // sort by class, then by angle around the origin, so similar points sit next to each other
+    const ang = x => Math.atan2(x[1], x[0]);
+    const ord = st.data.X.map((x, i) => [x, st.data.y[i]]).sort((a, b) => a[1] - b[1] || ang(a[0]) - ang(b[0])).map(p => p[0]).slice(0, 120);
+    const X = ord, n = X.length, g = gamma(), D = apMethod === 'rff' ? dVal() : Math.min(dVal(), n);
+    $('dLab').textContent = apMethod === 'rff' ? 'Features D' : 'Landmarks m'; $('dO').textContent = D;
+    $('hApproxT').textContent = apMethod === 'rff' ? `RFF, D = ${D}` : `Nyström, m = ${D}`;
+    const K = Algo.gram(X, g), approx = (d, seed) => apMethod === 'rff' ? Algo.rffGram(X, g, d, seed) : Algo.nystromGram(X, g, d, seed);
+    const A = approx(D, apSeed), E = new Float64Array(n * n); for (let k = 0; k < n * n; k++) E[k] = Math.abs(K[k] - A[k]);
+    heat($('hExact'), K, n, 1, '--accent'); heat($('hApprox'), A, n, 1, '--accent'); heat($('hErr'), E, n, 5, '--a');
+    const e = Algo.relErr(K, A); $('aErr').textContent = (100 * e.rel).toFixed(1) + '%'; $('aMax').textContent = e.max.toFixed(3);
+    // error curve
+    const ds = []; for (let p = 0; p <= 9; p++) { const d = 2 ** p; if (apMethod === 'nys' && d > n) break; ds.push(d); }
+    const curve = ds.map(d => { let s = 0; for (let r = 0; r < 5; r++) s += Algo.relErr(K, approx(d, 1000 + 97 * r + d)).rel; return s / 5; });
+    const cv = $('errCurve'), { ctx, w, h } = fit(cv), pl = 44, pr = 12, pt = 10, pb = 26, W = w - pl - pr, H = h - pt - pb;
+    const lx = d => pl + W * Math.log2(d) / 9, ymin = -3, ymax = 0.5, ly = v => pt + H * (ymax - Math.log10(Math.max(v, 1e-3))) / (ymax - ymin);
+    ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = css('--muted'); ctx.strokeStyle = css('--border'); ctx.lineWidth = 1;
+    for (let p = ymin; p <= 0; p++) { const yy = ly(10 ** p); ctx.beginPath(); ctx.moveTo(pl, yy); ctx.lineTo(pl + W, yy); ctx.stroke(); ctx.fillText(+(100 * 10 ** p).toPrecision(1) + '%', 2, yy + 4); }
+    for (let p = 0; p <= 9; p += 1) ctx.fillText(2 ** p, lx(2 ** p) - 6, h - 8);
+    if (apMethod === 'rff') { ctx.setLineDash([4, 4]); ctx.strokeStyle = css('--muted'); ctx.beginPath(); ds.forEach((d, k) => { const v = curve[0] / Math.sqrt(d); k ? ctx.lineTo(lx(d), ly(v)) : ctx.moveTo(lx(d), ly(v)); }); ctx.stroke(); ctx.setLineDash([]); ctx.fillText('∝ 1/√D', lx(ds[ds.length - 1]) - 44, ly(curve[0] / Math.sqrt(ds[ds.length - 1])) - 6); }
+    ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2; ctx.beginPath(); ds.forEach((d, k) => k ? ctx.lineTo(lx(d), ly(curve[k])) : ctx.moveTo(lx(d), ly(curve[k]))); ctx.stroke();
+    ctx.fillStyle = css('--accent'); ds.forEach((d, k) => { ctx.beginPath(); ctx.arc(lx(d), ly(curve[k]), 2.5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = css('--a'); ctx.beginPath(); ctx.arc(lx(D), ly(e.rel), 5.5, 0, 7); ctx.fill();
+    $('apNote').innerHTML = apMethod === 'rff'
+      ? `Each 4× increase in D roughly halves the error. Large γ makes the spectrum wide, so random frequencies cover it slowly: try γ = 10 and compare.`
+      : `With m = n the approximation is exact up to rounding. Nyström reaches a given error with far fewer columns than RFF on smooth kernels (small γ), but needs more as γ grows and K approaches the identity.`;
+  }
+
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawSMO(); drawTrace(); drawApprox(); }, 120); });
+  fullRestart(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

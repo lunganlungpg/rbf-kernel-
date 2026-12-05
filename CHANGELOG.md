@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New algorithm visualiser (`site/algorithms.html`): step-by-step SMO training of an RBF SVM with
+  maximal-violating-pair selection, live decision function, support vectors, KKT gap and dual objective
+  trace; random Fourier features and Nyström approximations of the kernel matrix with error-vs-size curves.
+  Every control retrains immediately. The SMO solver matches scikit-learn's `SVC` (same support vectors,
+  decision values within the 10⁻³ tolerance).
+
 ## 1.0.0
 
 - New `rbf_kernel` Python package: `rbf_kernel`, `pairwise_sq_dists`, `gamma_scale`, `median_heuristic_gamma`,

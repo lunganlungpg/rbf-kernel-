@@ -36,3 +36,11 @@ test_that("bad inputs give clear errors", {
   expect_error(sq_dist(matrix(1:4, 2), matrix(1:3, 1)), "same number of columns")
   expect_error(gamma_scale(matrix(1, 3, 2)), "zero variance")
 })
+
+test_that("distances are right far from zero", {
+  x <- cbind(0:11, 2 * (0:11)) / 16
+  for (offset in c(2.8e6, 1e8, 1.7e9)) {
+    expect_equal(sq_dist(x + offset), sq_dist(x), tolerance = 1e-9)
+    expect_equal(sq_dist(x[1:5, ] + offset, x + offset), sq_dist(x[1:5, ], x), tolerance = 1e-9)
+  }
+})

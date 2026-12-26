@@ -1,7 +1,9 @@
 #' Squared Euclidean distances between rows
 #'
 #' Uses `||x - y||^2 = ||x||^2 + ||y||^2 - 2 x.y` (one matrix product) and
-#' clips tiny negative values caused by rounding.
+#' clips tiny negative values caused by rounding. Both matrices are first moved
+#' by the column means of `x`: no distance changes, and values far from zero
+#' (map coordinates, times in seconds) keep their digits.
 #'
 #' @param x Numeric matrix (or data frame) with one row per observation.
 #' @param y Optional second matrix with the same number of columns.
@@ -14,6 +16,9 @@ sq_dist <- function(x, y = NULL) {
   same <- is.null(y)
   y <- if (same) x else .as_num_matrix(y, "y")
   if (ncol(x) != ncol(y)) stop("x and y must have the same number of columns", call. = FALSE)
+  centre <- colMeans(x)
+  x <- sweep(x, 2, centre)
+  y <- if (same) x else sweep(y, 2, centre)
   d <- outer(rowSums(x^2), rowSums(y^2), "+") - 2 * tcrossprod(x, y)
   d[d < 0] <- 0
   if (same) diag(d) <- 0

@@ -80,3 +80,14 @@ def test_median_heuristic_scales_with_data():
 def test_median_heuristic_subsamples():
     big = rng.normal(size=(3000, 2))
     assert median_heuristic_gamma(big, max_samples=200) > 0
+
+
+@pytest.mark.parametrize("offset", [2.8e6, 1e8, 1.7e9])
+def test_far_from_zero(offset):
+    """Plots 5 cm apart in map coordinates, or times in seconds since 1970."""
+    x = np.round(np.arange(12) * 0.0625, 4)[:, None] * [1.0, 2.0]
+    np.testing.assert_allclose(rbf_kernel(x + offset, gamma=20), rbf_kernel(x, gamma=20), atol=1e-9)
+    np.testing.assert_allclose(
+        pairwise_sq_dists(x[:5] + offset, x + offset), pairwise_sq_dists(x[:5], x), atol=1e-9
+    )
+    assert median_heuristic_gamma(x + offset) == pytest.approx(median_heuristic_gamma(x))

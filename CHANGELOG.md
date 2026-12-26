@@ -9,6 +9,8 @@
   decision values within the 10⁻³ tolerance).
 - The three pages show a picture when the link is shared; code comments and status labels have more contrast,
   and formulas, code and tables that scroll can be moved with the arrow keys.
+- Fixed: distances between values far from zero. With map coordinates (2.8 million metres) and plots 5 cm apart
+  the kernel was wrong by up to 0.05; with times in seconds since 1970 it was wrong by up to 1. Python and R.
 
 ## 1.0.0
 

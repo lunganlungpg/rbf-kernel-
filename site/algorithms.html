@@ -14,7 +14,7 @@
 :root{
   --bg:#f7f8fb; --surface:#ffffff; --surface-2:#f0f3f8; --border:#dde3ec;
   --text:#121826; --muted:#5b6578; --accent:#0e7490; --accent-soft:#cff4fc;
-  --a:#d9480f; --b:#1c64d1; --good:#2b8a3e; --warn:#b35c00;
+  --a:#d9480f; --b:#1c64d1; --good:#1f6b2b; --warn:#b35c00;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.06);
 }
 @media (prefers-color-scheme:dark){
@@ -526,6 +526,9 @@ const Algo = (() => {
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawSMO(); drawTrace(); drawApprox(); }, 120); });
   fullRestart(); requestAnimationFrame(tick);
 })();
+/* areas that scroll can be reached and moved with the keyboard */
+const reach=()=>document.querySelectorAll('.eq,.scroll,pre').forEach((e,i)=>{const need=e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1;if(need&&e.tabIndex<0){e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label','Area '+(i+1)+': '+(e.closest('section')?.querySelector('h2')?.textContent||document.title).trim().replace(/^\d+\s*/,'')+', scrolls')}else if(!need&&e.getAttribute('role')==='region'){e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('aria-label')}});
+['load','resize','input','click'].forEach(e=>addEventListener(e,()=>setTimeout(reach,300)));
 </script>
 </body>
 </html>

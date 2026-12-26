@@ -217,7 +217,7 @@
   
  </head>
  <body class="h-full">
-  <div id="app-wrapper" class="h-full w-full overflow-auto">
+  <main id="app-wrapper" class="h-full w-full overflow-auto">
    <div class="min-h-full w-full p-6 md:p-10"><!-- Header -->
     <header class="text-center mb-16">
      <h1 class="text-5xl md:text-6xl font-bold gradient-text mb-4">RBF Kernel Case Studies</h1>
@@ -944,5 +944,12 @@
      </footer>
     </div>
    </div>
-  </div></body>
+  </main>
+<script>
+/* areas that scroll can be reached and moved with the keyboard */
+const reach=()=>document.querySelectorAll('.code-content,.scroll,pre').forEach((e,i)=>{const need=e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1;if(need&&e.tabIndex<0){e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label','Area '+(i+1)+': '+(e.closest('section')?.querySelector('h2')?.textContent||document.title).trim().replace(/^\d+\s*/,'')+', scrolls')}else if(!need&&e.getAttribute('role')==='region'){e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('aria-label')}});
+['load','resize','input','click'].forEach(e=>addEventListener(e,()=>setTimeout(reach,300)));
+document.querySelectorAll('.comparison-table').forEach(e=>{e.tabIndex=0});
+</script>
+</body>
 </html>

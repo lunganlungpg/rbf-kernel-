@@ -4,9 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RBF Kernel Explorer</title>
+<link rel="canonical" href="https://lunganlungpg.github.io/rbf-kernel-/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lunganlungpg.github.io/rbf-kernel-/">
+<meta property="og:title" content="The RBF kernel, explained by playing with it">
+<meta property="og:description" content="Move the sliders, drag the points and train a classifier in your browser.">
+<meta property="og:image" content="https://lunganlungpg.github.io/rbf-kernel-/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The RBF kernel, explained by playing with it, with a picture from the page">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="An interactive guide to the RBF (Gaussian) kernel: see how gamma shapes similarity, train a kernel classifier in your browser, and learn how to tune RBF SVMs properly.">
-<meta property="og:title" content="RBF Kernel Explorer">
-<meta property="og:description" content="Interactive guide to the RBF (Gaussian) kernel, with a live kernel classifier playground.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2306b6d4'/%3E%3Cstop offset='1' stop-color='%2306b6d4' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='15' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230e7490'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -14,7 +22,7 @@
 :root{
   --bg:#f7f8fb; --surface:#ffffff; --surface-2:#f0f3f8; --border:#dde3ec;
   --text:#121826; --muted:#5b6578; --accent:#0e7490; --accent-soft:#cff4fc;
-  --a:#d9480f; --b:#1c64d1; --good:#2b8a3e; --warn:#b35c00; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --a:#d9480f; --b:#1c64d1; --good:#23742f; --warn:#b35c00; --code-bg:#0f172a; --code-text:#e2e8f0;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.06);
 }
 @media (prefers-color-scheme:dark){
@@ -109,7 +117,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .tbl tr:last-child td{border-bottom:none}
 .scroll{overflow-x:auto;border-radius:12px}
 .code{position:relative;background:var(--code-bg);color:var(--code-text);border-radius:12px;padding:18px 18px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monospace;margin:0}
-.code .k{color:#f472b6}.code .s{color:#86efac}.code .c{color:#64748b}.code .n{color:#fbbf24}.code .f{color:#67e8f9}
+.code .k{color:#f472b6}.code .s{color:#86efac}.code .c{color:#94a3b8}.code .n{color:#fbbf24}.code .f{color:#67e8f9}
 .copy{position:absolute;top:10px;right:10px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:7px;font:12px Inter,sans-serif;padding:4px 10px;cursor:pointer}
 .check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .check li{padding:12px 14px 12px 42px;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:10px}
@@ -660,6 +668,9 @@ let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = set
 loadPreset("moons");
 redrawAll();
 })();
+/* areas that scroll can be reached and moved with the keyboard */
+const reach=()=>document.querySelectorAll('.scroll,pre').forEach((e,i)=>{const need=e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1;if(need&&e.tabIndex<0){e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label','Area '+(i+1)+': '+(e.closest('section')?.querySelector('h2')?.textContent||document.title).trim().replace(/^\d+\s*/,'')+', scrolls')}else if(!need&&e.getAttribute('role')==='region'){e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('aria-label')}});
+['load','resize','input','click'].forEach(e=>addEventListener(e,()=>setTimeout(reach,300)));
 </script>
 </body>
 </html>

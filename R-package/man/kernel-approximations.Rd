@@ -28,7 +28,8 @@ sampled from it).}
 
 \item{object}{A map from \code{rff_map()} or \code{nystroem_map()}.}
 
-\item{newdata}{Numeric matrix with the same columns as \code{x}.}
+\item{newdata}{Numeric matrix with the same columns as \code{x}. Columns with names
+are matched by name.}
 
 \item{...}{Unused.}
 }

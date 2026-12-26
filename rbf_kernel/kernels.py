@@ -24,6 +24,26 @@ def _as_2d(X: ArrayLike, name: str = "X") -> np.ndarray:
     return X
 
 
+def _remember_columns(model, X) -> None:
+    """Keep the column names of a data frame, as scikit-learn does."""
+    names = getattr(X, "columns", None)
+    if names is not None and all(isinstance(c, str) for c in names):
+        model.feature_names_in_ = np.asarray(names, dtype=object)
+    elif hasattr(model, "feature_names_in_"):
+        del model.feature_names_in_
+
+
+def _match_columns(model, X):
+    """The columns of a data frame in the order of the training data."""
+    names, new = getattr(model, "feature_names_in_", None), getattr(X, "columns", None)
+    if names is None or new is None:
+        return X  # without names the order cannot be checked
+    missing = [c for c in names if c not in new]
+    if missing:
+        raise ValueError(f"X has the wrong columns; missing: {', '.join(missing)}")
+    return X[list(names)]
+
+
 def _check_gamma(gamma: float) -> float:
     gamma = float(gamma)
     if not np.isfinite(gamma) or gamma <= 0:

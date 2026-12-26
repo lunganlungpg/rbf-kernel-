@@ -8,7 +8,14 @@ from scipy.linalg import cho_factor, cho_solve
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.utils.validation import check_is_fitted
 
-from .kernels import _as_2d, _check_gamma, gamma_scale, rbf_kernel
+from .kernels import (
+    _as_2d,
+    _check_gamma,
+    _match_columns,
+    _remember_columns,
+    gamma_scale,
+    rbf_kernel,
+)
 
 
 class KernelRidgeRBF(RegressorMixin, BaseEstimator):
@@ -31,6 +38,7 @@ class KernelRidgeRBF(RegressorMixin, BaseEstimator):
         self.alpha = alpha
 
     def fit(self, X: ArrayLike, y: ArrayLike):
+        _remember_columns(self, X)
         X = _as_2d(X)
         y = np.asarray(y, dtype=float)
         if y.shape[0] != X.shape[0]:
@@ -47,4 +55,5 @@ class KernelRidgeRBF(RegressorMixin, BaseEstimator):
 
     def predict(self, X: ArrayLike) -> np.ndarray:
         check_is_fitted(self, "dual_coef_")
+        X = _match_columns(self, X)
         return rbf_kernel(X, self.X_fit_, gamma=self.gamma_) @ self.dual_coef_

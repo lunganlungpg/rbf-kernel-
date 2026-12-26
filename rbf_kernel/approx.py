@@ -12,7 +12,7 @@ from numpy.typing import ArrayLike
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 
-from .kernels import _as_2d, _check_gamma, rbf_kernel
+from .kernels import _as_2d, _check_gamma, _match_columns, _remember_columns, rbf_kernel
 
 
 class RandomFourierFeatures(TransformerMixin, BaseEstimator):
@@ -39,6 +39,7 @@ class RandomFourierFeatures(TransformerMixin, BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X: ArrayLike, y=None):
+        _remember_columns(self, X)
         X = _as_2d(X)
         gamma = _check_gamma(self.gamma)
         if self.n_components < 1:
@@ -51,7 +52,7 @@ class RandomFourierFeatures(TransformerMixin, BaseEstimator):
 
     def transform(self, X: ArrayLike) -> np.ndarray:
         check_is_fitted(self, "weights_")
-        X = _as_2d(X)
+        X = _as_2d(_match_columns(self, X))
         if X.shape[1] != self.n_features_in_:
             raise ValueError(f"Expected {self.n_features_in_} features, got {X.shape[1]}")
         return np.sqrt(2.0 / self.n_components) * np.cos(X @ self.weights_ + self.offsets_)
@@ -72,6 +73,7 @@ class NystroemRBF(TransformerMixin, BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X: ArrayLike, y=None):
+        _remember_columns(self, X)
         X = _as_2d(X)
         _check_gamma(self.gamma)
         rng = np.random.default_rng(self.random_state)
@@ -88,4 +90,5 @@ class NystroemRBF(TransformerMixin, BaseEstimator):
 
     def transform(self, X: ArrayLike) -> np.ndarray:
         check_is_fitted(self, "landmarks_")
+        X = _match_columns(self, X)
         return rbf_kernel(X, self.landmarks_, gamma=self.gamma) @ self.normalization_

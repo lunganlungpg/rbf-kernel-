@@ -77,3 +77,19 @@ def test_tune_rbf_svc():
     assert search.best_score_ > 0.9
     assert set(search.best_params_) == {"svc__gamma", "svc__C"}
     assert make_rbf_svc().fit(Xm, ym).score(Xm, ym) > 0.9
+
+
+def test_data_frame_columns_are_matched_by_name():
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(X, columns=["rain", "nitrogen", "density"])
+    y = frame["rain"] - 0.5 * frame["nitrogen"] ** 2
+    mixed = frame[["density", "rain", "nitrogen"]].assign(plot=1)
+    model = KernelRidgeRBF(gamma=0.4, alpha=0.1).fit(frame, y)
+    np.testing.assert_allclose(model.predict(mixed), model.predict(frame))
+    np.testing.assert_allclose(model.predict(X), model.predict(frame))  # no names: by position
+    with pytest.raises(ValueError, match="missing: density"):
+        model.predict(frame[["rain", "nitrogen"]])
+    for features in (RandomFourierFeatures(0.4, 50, 0), NystroemRBF(0.4, 20, 0)):
+        features.fit(frame)
+        np.testing.assert_allclose(features.transform(mixed), features.transform(frame))
+    assert not hasattr(model.fit(X, y), "feature_names_in_")

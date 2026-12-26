@@ -60,15 +60,17 @@ svm_tune <- function(x, y, gammas = NULL, costs = 10^(-1:3), folds = 5, seed = 1
   px <- .prep_x(X, TRUE)
   model <- e1071::svm(px$x, y, kernel = "radial", gamma = best$gamma, cost = best$cost, scale = FALSE)
   structure(list(grid = grid, best = best, model = model, center = px$center, sd = px$sd,
+                 features = colnames(X),
                  metric = metric, task = if (classification) "classification" else "regression"),
             class = "svm_tune")
 }
 
 #' @rdname svm_tune
 #' @param object An `"svm_tune"` object.
-#' @param newdata New features.
+#' @param newdata New features. Columns with names are matched by name.
 #' @param ... Unused.
 #' @export
 predict.svm_tune <- function(object, newdata, ...) {
+  newdata <- .match_columns(newdata, object$features, length(object$center))
   stats::predict(object$model, .prep_x(newdata, TRUE, object$center, object$sd)$x)
 }

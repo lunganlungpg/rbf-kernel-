@@ -11,6 +11,8 @@
   and formulas, code and tables that scroll can be moved with the arrow keys.
 - Fixed: distances between values far from zero. With map coordinates (2.8 million metres) and plots 5 cm apart
   the kernel was wrong by up to 0.05; with times in seconds since 1970 it was wrong by up to 1. Python and R.
+- Fixed: new data are matched by column name in Python (data frames) and R. Before, columns in another order were
+  used by position without a warning; for the iris data, 97 % correct predictions fell to 33 %.
 
 ## 1.0.0
 

@@ -25,7 +25,7 @@ svm_tune(x, y, gammas = NULL, costs = 10^(-1:3), folds = 5, seed = 1)
 
 \item{object}{An \code{"svm_tune"} object.}
 
-\item{newdata}{New features.}
+\item{newdata}{New features. Columns with names are matched by name.}
 
 \item{...}{Unused.}
 }

@@ -22,7 +22,7 @@ dependencies = ["numpy>=1.22", "scipy>=1.8", "scikit-learn>=1.1"]
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]
-dev = ["matplotlib>=3.5", "pytest>=7", "ruff>=0.4"]
+dev = ["matplotlib>=3.5", "pandas>=2", "pytest>=7", "ruff>=0.4"]
 
 [project.urls]
 Homepage = "https://lunganlungpg.github.io/rbf-kernel-/"

@@ -110,6 +110,21 @@ gamma_to_sigma <- function(gamma) {
   invisible(gamma)
 }
 
+# The columns of newdata in the order of the training data. Without names the
+# order cannot be checked, only the number of columns.
+.match_columns <- function(newdata, features, p) {
+  if (is.null(dim(newdata))) newdata <- matrix(newdata, ncol = p, byrow = p > 1L)
+  if (!is.null(features) && !is.null(colnames(newdata))) {
+    missing <- setdiff(features, colnames(newdata))
+    if (length(missing)) {
+      stop("newdata has the wrong columns; missing: ", paste(missing, collapse = ", "), call. = FALSE)
+    }
+    newdata <- newdata[, features, drop = FALSE]
+  }
+  if (ncol(newdata) != p) stop("newdata has the wrong number of columns", call. = FALSE)
+  newdata
+}
+
 .as_num_matrix <- function(x, name) {
   if (is.data.frame(x)) {
     ok <- vapply(x, is.numeric, TRUE)

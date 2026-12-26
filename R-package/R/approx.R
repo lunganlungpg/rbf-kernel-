@@ -45,17 +45,18 @@ rff_map <- function(x, gamma, n_components = 500, seed = 1) {
   p <- ncol(x)
   w <- .with_seed(seed, list(W = matrix(stats::rnorm(p * n_components, 0, sqrt(2 * gamma)), p),
                              b = stats::runif(n_components, 0, 2 * pi)))
-  structure(c(w, list(gamma = gamma, D = n_components, p = p)), class = "rff_map")
+  structure(c(w, list(gamma = gamma, D = n_components, p = p, features = colnames(x))),
+            class = "rff_map")
 }
 
 #' @rdname kernel-approximations
 #' @param object A map from `rff_map()` or `nystroem_map()`.
-#' @param newdata Numeric matrix with the same columns as `x`.
+#' @param newdata Numeric matrix with the same columns as `x`. Columns with names
+#'   are matched by name.
 #' @param ... Unused.
 #' @export
 predict.rff_map <- function(object, newdata, ...) {
-  x <- .as_num_matrix(newdata, "newdata")
-  if (ncol(x) != object$p) stop("newdata has the wrong number of columns", call. = FALSE)
+  x <- .as_num_matrix(.match_columns(newdata, object$features, object$p), "newdata")
   sqrt(2 / object$D) * cos(sweep(x %*% object$W, 2, object$b, "+"))
 }
 
@@ -70,14 +71,14 @@ nystroem_map <- function(x, gamma, n_components = 100, seed = 1) {
   e <- eigen(rbf_kernel(L, gamma = gamma), symmetric = TRUE)
   keep <- e$values > max(e$values) * 1e-12
   norm <- e$vectors[, keep, drop = FALSE] %*% diag(1 / sqrt(e$values[keep]), sum(keep))
-  structure(list(landmarks = L, normalization = norm, gamma = gamma, p = ncol(x)),
+  structure(list(landmarks = L, normalization = norm, gamma = gamma, p = ncol(x),
+                 features = colnames(x)),
             class = "nystroem_map")
 }
 
 #' @rdname kernel-approximations
 #' @export
 predict.nystroem_map <- function(object, newdata, ...) {
-  x <- .as_num_matrix(newdata, "newdata")
-  if (ncol(x) != object$p) stop("newdata has the wrong number of columns", call. = FALSE)
+  x <- .as_num_matrix(.match_columns(newdata, object$features, object$p), "newdata")
   rbf_kernel(x, object$landmarks, object$gamma) %*% object$normalization
 }

@@ -62,7 +62,7 @@ test_that("kernel approximations converge to the exact kernel", {
   err <- function(Z) max(abs(tcrossprod(Z) - K))
   expect_lt(err(predict(rff_map(x, 0.25, 5000), x)), err(predict(rff_map(x, 0.25, 50), x)))
   expect_lt(err(predict(nystroem_map(x, 0.25, 150), x)), 1e-6)
-  expect_error(predict(rff_map(x, 0.25), x[, 1:2]), "wrong number")
+  expect_error(predict(rff_map(x, 0.25), x[, 1:2]), "wrong columns")
 })
 
 test_that("RBF SVM tuning (e1071)", {
@@ -72,4 +72,21 @@ test_that("RBF SVM tuning (e1071)", {
   expect_gt(mean(predict(tuned, iris[, 1:4]) == iris$Species), 0.9)
   reg <- svm_tune(mtcars[, c("wt", "hp")], mtcars$mpg, folds = 3, costs = c(1, 10))
   expect_true(is.numeric(predict(reg, mtcars[, c("wt", "hp")])))
+})
+
+test_that("columns of new data are matched by name", {
+  x <- iris[, 1:4]
+  mixed <- iris[, c(4, 5, 2, 1, 3)]  # another order, and a column too many
+  models <- list(krr(x, iris$Species), rff_map(as.matrix(x), 0.25, 50), nystroem_map(as.matrix(x), 0.25, 20))
+  for (m in models) {
+    new <- if (inherits(m, "rbf_krr")) mixed else as.matrix(mixed[, -2])
+    expect_equal(predict(m, new), predict(m, x))
+    expect_equal(predict(m, unname(as.matrix(x))), predict(m, x))  # no names: by position
+    expect_error(predict(m, x[, 1:3]), "Petal.Width")
+    expect_error(predict(m, unname(as.matrix(x))[, 1:3]), "number of columns")
+  }
+  skip_if_not_installed("e1071")
+  s <- svm_tune(x, iris$Species, gammas = 0.25, costs = 1)
+  expect_equal(unname(predict(s, mixed)), unname(predict(s, x)))
+  expect_error(predict(s, x[, 1:3]), "Petal.Width")
 })

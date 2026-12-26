@@ -28,7 +28,8 @@ distances).}
 
 \item{object}{A fitted \code{"rbf_krr"} model.}
 
-\item{newdata}{Features for new observations (same columns as \code{x}).}
+\item{newdata}{Features for new observations (same columns as \code{x}). Columns
+with names are matched by name, so their order does not matter.}
 
 \item{type}{For classifiers: \code{"class"} or \code{"score"} (the decision values).}
 

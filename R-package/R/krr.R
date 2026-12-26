@@ -84,12 +84,14 @@ krr <- function(x, y, gamma = "scale", lambda = 1, scale = TRUE) {
 
 #' @rdname krr
 #' @param object A fitted `"rbf_krr"` model.
-#' @param newdata Features for new observations (same columns as `x`).
+#' @param newdata Features for new observations (same columns as `x`). Columns
+#'   with names are matched by name, so their order does not matter.
 #' @param type For classifiers: `"class"` or `"score"` (the decision values).
 #' @param ... Unused.
 #' @export
 predict.rbf_krr <- function(object, newdata, type = c("class", "score"), ...) {
   type <- match.arg(type)
+  newdata <- .match_columns(newdata, object$features, ncol(object$x))
   px <- .prep_x(newdata, object$scale, object$center, object$sd)
   S <- sweep(rbf_kernel(px$x, object$x, gamma = object$gamma) %*% object$alpha, 2, object$ymean, "+")
   if (object$task == "regression") return(as.numeric(S))

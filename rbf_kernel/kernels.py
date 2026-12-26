@@ -36,7 +36,9 @@ def pairwise_sq_dists(X: ArrayLike, Y: ArrayLike | None = None) -> np.ndarray:
 
     Uses the expansion ``||x - y||^2 = ||x||^2 + ||y||^2 - 2 x.y`` so the whole
     matrix is computed with one matrix multiply, then clips tiny negative values
-    caused by floating-point round-off.
+    caused by floating-point round-off. Both inputs are first moved by the mean of
+    ``X``. This changes no distance, but without it values far from zero, such as
+    map coordinates or times in seconds, lose all their digits in the subtraction.
 
     Returns an array of shape ``(n_samples_X, n_samples_Y)``.
     """
@@ -46,11 +48,15 @@ def pairwise_sq_dists(X: ArrayLike, Y: ArrayLike | None = None) -> np.ndarray:
         raise ValueError(
             f"X and Y must have the same number of features, got {X.shape[1]} and {Y.shape[1]}"
         )
+    same = Y is X
+    centre = X.mean(axis=0)
+    X = X - centre
+    Y = X if same else Y - centre
     x_sq = np.einsum("ij,ij->i", X, X)[:, None]
     y_sq = np.einsum("ij,ij->i", Y, Y)[None, :]
     d2 = x_sq + y_sq - 2.0 * (X @ Y.T)
     np.maximum(d2, 0.0, out=d2)
-    if Y is X:
+    if same:
         np.fill_diagonal(d2, 0.0)
     return d2
 

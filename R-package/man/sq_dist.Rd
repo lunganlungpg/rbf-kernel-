@@ -16,7 +16,9 @@ An \code{nrow(x)} by \code{nrow(y)} matrix.
 }
 \description{
 Uses \verb{||x - y||^2 = ||x||^2 + ||y||^2 - 2 x.y} (one matrix product) and
-clips tiny negative values caused by rounding.
+clips tiny negative values caused by rounding. Both matrices are first moved
+by the column means of \code{x}: no distance changes, and values far from zero
+(map coordinates, times in seconds) keep their digits.
 }
 \examples{
 sq_dist(matrix(1:4, 2))

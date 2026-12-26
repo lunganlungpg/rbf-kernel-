@@ -7,6 +7,8 @@
   trace; random Fourier features and Nyström approximations of the kernel matrix with error-vs-size curves.
   Every control retrains immediately. The SMO solver matches scikit-learn's `SVC` (same support vectors,
   decision values within the 10⁻³ tolerance).
+- The three pages show a picture when the link is shared; code comments and status labels have more contrast,
+  and formulas, code and tables that scroll can be moved with the arrow keys.
 
 ## 1.0.0
 
